@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI Emotion Analyzer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background: radial-gradient(circle at 20% 20%, #0f2027, #203a43, #2c5364);
+color:white;
+overflow:hidden;
+}
+
+.card{
+width:500px;
+padding:50px;
+border-radius:30px;
+background: rgba(255,255,255,0.08);
+backdrop-filter: blur(30px);
+border:1px solid rgba(255,255,255,0.15);
+box-shadow: 0 0 60px rgba(0,0,0,0.6);
+text-align:center;
+transition:0.4s ease;
+}
+
+.card:hover{
+box-shadow: 0 0 80px rgba(0,255,255,0.2);
+}
+
+h1{
+font-size:34px;
+font-weight:800;
+margin-bottom:40px;
+letter-spacing:1px;
+}
+
+.btn{
+width:100%;
+padding:16px;
+border:none;
+border-radius:50px;
+font-size:16px;
+margin-bottom:20px;
+cursor:pointer;
+transition:0.3s ease;
+color:white;
+display:flex;
+justify-content:center;
+align-items:center;
+gap:10px;
+}
+
+.upload-btn{
+background: linear-gradient(90deg,#00c6ff,#0072ff);
+}
+
+.analyze-btn{
+background: linear-gradient(90deg,#ff00cc,#333399);
+}
+
+.live-btn{
+background: linear-gradient(90deg,#4facfe,#00f2fe);
+}
+
+.btn:hover{
+transform: translateY(-4px);
+box-shadow:0 10px 25px rgba(0,0,0,0.4);
+}
+
+input[type="file"]{
+display:none;
+}
+
+#resultSection{
+margin-top:30px;
+display:none;
+}
+
+#resultSection img{
+margin-top:20px;
+width:260px;
+border-radius:20px;
+box-shadow:0 10px 30px rgba(0,0,0,0.5);
+}
+
+#loadingOverlay{
+display:none;
+position:fixed;
+top:0;left:0;
+width:100%;height:100%;
+background:rgba(0,0,0,0.9);
+color:white;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+z-index:9999;
+}
+
+.loader{
+width:60px;
+height:60px;
+border:6px solid rgba(255,255,255,0.2);
+border-top:6px solid #00f5ff;
+border-radius:50%;
+animation:spin 1s linear infinite;
+margin-top:20px;
+}
+
+@keyframes spin{
+0%{transform:rotate(0deg);}
+100%{transform:rotate(360deg);}
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+<h1>AI Emotion Analyzer</h1>
+
+<form id="uploadForm" enctype="multipart/form-data">
+
+<label class="btn upload-btn">
+📁 Upload Image
+<input type="file" name="image" required>
+</label>
+
+<button class="btn analyze-btn" type="submit">
+🔍 Analyze Emotion
+</button>
+
+</form>
+
+<a href="/webcam">
+<button class="btn live-btn">
+🎥 Live Analysis
+</button>
+</a>
+
+<div id="resultSection">
+<h1 id="emotionText"></h1>
+<h3 id="confidenceText"></h3>
+<img id="resultImage">
+</div>
+
+</div>
+
+<div id="loadingOverlay">
+<h2>Analyzing Emotion...</h2>
+<div class="loader"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<script>
+const form = document.getElementById("uploadForm");
+const loading = document.getElementById("loadingOverlay");
+const resultSection = document.getElementById("resultSection");
+
+form.addEventListener("submit", async function(e){
+e.preventDefault();
+
+const formData = new FormData(form);
+
+loading.style.display="flex";
+
+const response = await fetch("/analyze",{
+method:"POST",
+body:formData
+});
+
+const data = await response.json();
+
+loading.style.display="none";
+
+if(data.error){
+alert(data.error);
+return;
+}
+
+document.getElementById("emotionText").innerHTML =
+data.emoji + " " + data.emotion;
+
+document.getElementById("confidenceText").innerHTML =
+data.confidence + "% Confidence";
+
+document.getElementById("resultImage").src =
+"/static/" + data.image;
+
+resultSection.style.display="block";
+
+triggerConfetti(data.emotion);
+});
+
+function triggerConfetti(emotion){
+
+let colors;
+
+switch(emotion){
+case "Happy":
+colors=['#FFD700','#FF69B4','#00FFCC','#FF4500'];
+break;
+case "Sad":
+colors=['#3498db','#5dade2','#85c1e9'];
+break;
+case "Angry":
+colors=['#ff0000','#8b0000','#ff4500'];
+break;
+case "Fear":
+colors=['#6c3483','#8e44ad','#2c3e50'];
+break;
+case "Surprise":
+colors=['#f1c40f','#f39c12','#f4d03f'];
+break;
+default:
+colors=['#ffffff','#cccccc'];
+}
+
+confetti({
+particleCount:180,
+spread:120,
+origin:{y:0.6},
+colors:colors
+});
+}
+</script>
+
+</body>
+</html>
